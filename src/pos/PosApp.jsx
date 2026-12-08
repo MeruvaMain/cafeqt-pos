@@ -1,3 +1,4 @@
+import { ICON } from '../lib/app'
 import { useCallback, useEffect, useState } from 'react'
 import { ArrowLeft, ChevronRight, ClipboardCheck, LogOut, MapPin, Package, Receipt, Store } from 'lucide-react'
 import { must, supabase } from '../lib/supabase'
@@ -70,7 +71,7 @@ export default function PosApp() {
           {current !== 'home' && branch ? (
             <button onClick={() => go('home')} className="p-2 -ml-2 rounded-xl hover:bg-white/10" aria-label="Về màn hình chính"><ArrowLeft size={22} /></button>
           ) : (
-            <img src="/icon.svg" className="w-8 h-8 rounded-lg" alt="" />
+            <img src={ICON} className="w-8 h-8 rounded-lg" alt="" />
           )}
           <div className="mr-auto min-w-0">
             <div className="font-bold leading-tight truncate">{current === 'home' ? 'CafeQT' : titles[current]}</div>

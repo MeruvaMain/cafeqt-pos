@@ -6,6 +6,8 @@ import tailwindcss from '@tailwindcss/vite'
 // Dùng chung database Supabase với project github-admin (trang quản trị).
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // GitHub Pages: trang nằm ở https://<tài-khoản>.github.io/cafeqt-pos/
+  base: '/cafeqt-pos/',
   define: { __CAFEQT_APP__: JSON.stringify('pos') },
   server: { port: 5174 },
   build: { chunkSizeWarningLimit: 1200 },

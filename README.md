@@ -25,7 +25,10 @@ npm install
 npm run dev
 ```
 
-## Deploy (Vercel)
-Add New Project → chọn repo này → Framework **Vite** → thêm 2 biến môi trường `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` → Deploy.
+## Chạy trên mạng (GitHub Pages)
+Link: `https://<tài-khoản>.github.io/cafeqt-pos/`. Mỗi lần Push lên nhánh `main`, GitHub tự build và cập nhật (tab **Actions**).
+Lần đầu: **Settings → Pages → Source: GitHub Actions**, và **Settings → Secrets and variables → Actions** thêm 2 secret
+`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (giống nhau cho cả 2 repo).
+
 
 > Code được tạo tự động từ thư mục `demo` (bằng `tach-2-project.mjs`). Sửa ở `demo`, đừng sửa trực tiếp ở đây.

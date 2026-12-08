@@ -1,14 +1,14 @@
 {
   "name": "CafeQT – Bán hàng",
   "short_name": "CafeQT POS",
-  "start_url": "/",
-  "scope": "/",
+  "start_url": "/cafeqt-pos/",
+  "scope": "/cafeqt-pos/",
   "display": "standalone",
   "background_color": "#f5f5f4",
   "theme_color": "#78350f",
   "icons": [
     {
-      "src": "/icon.svg",
+      "src": "/cafeqt-pos/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Ban, Banknote, CheckCircle2, ChevronUp, Clock, Coffee, CreditCard, Minus, Plus, ReceiptText, Search, X } from 'lucide-react'
+import { Ban, Banknote, CheckCircle2, ChevronUp, Clock, Coffee, CreditCard, ExternalLink, Minus, Plus, QrCode as QrIcon, ReceiptText, Search, X } from 'lucide-react'
 import { must, rpc, supabase } from '../lib/supabase'
 import { startOfDay, vnd } from '../lib/format'
 import { billKind, billTime } from '../lib/bill'
 import { Button, Field, Modal, Spinner, useAction, useToast } from '../components/ui'
+import { QrCode, receiptUrl } from '../components/QrCode'
 
-const BILL_COLS = 'id,bill_no,status,total,payment_method,created_at,paid_at,cancel_status,cancel_reason,cancel_admin_note,order_items(id,menu_item_id,name,unit_price,quantity)'
+const BILL_COLS = 'id,bill_no,status,total,payment_method,created_at,paid_at,cancel_status,cancel_reason,cancel_admin_note,receipt_token,order_items(id,menu_item_id,name,unit_price,quantity)'
 
 // Màn Order: vào là có bill. Thanh toán xong => tự về màn chính.
 // Thoát ra khi chưa thanh toán => bill vẫn được lưu (trống = bill trắng, có món = bill vàng).
@@ -23,6 +24,7 @@ export default function OrderScreen({ branch, resumeId, onExit }) {
   const queue = useRef(Promise.resolve())
   const leaving = useRef({ bill: null, paid: false })
   const opening = useRef(null)                     // chỉ tạo 1 bill mới cho mỗi lần bấm Order
+  const [qrBill, setQrBill] = useState(null)       // vừa thanh toán => hiện mã QR cho khách quét
 
   const loadBills = useCallback(async () => {
     const [today, older] = await Promise.all([
@@ -98,7 +100,9 @@ export default function OrderScreen({ branch, resumeId, onExit }) {
   }
   const qtyOf = (id) => bill?.order_items.find((i) => i.menu_item_id === id)?.quantity ?? 0
 
-  const paid = () => { leaving.current.paid = true; onExit() }
+  // Thanh toán xong => hiện QR cho khách quét, bấm "Xong" mới về màn chính
+  const paid = async () => { leaving.current.paid = true; const all = await loadBills(); setQrBill(all.find((b) => b.id === bill.id) ?? bill) }
+  const finish = () => { setQrBill(null); onExit() }
   const saveLater = async () => { await queue.current; onExit() }
 
   if (!menuData || !bills || !bill) return <Spinner text="Đang mở bill..." />
@@ -183,6 +187,7 @@ export default function OrderScreen({ branch, resumeId, onExit }) {
           if (b.status === 'open' && b.cancel_status !== 'requested' && (b.order_items.length || b.id === currentId)) { setCurrentId(b.id); setSheet(true) }
           else setViewId(b.id)
         }} />
+      <QrModal bill={qrBill} justPaid onClose={finish} />
       <Modal open={!!viewing} onClose={() => setViewId(null)} title={viewing ? `Bill #${viewing.bill_no}` : ''}>
         {viewing && <Receipt branch={branch} bill={viewing} menu={menu} queue={queue} onCancelRequested={loadBills} />}
       </Modal>
@@ -203,6 +208,7 @@ function Receipt({ branch, bill, editable, menu, setQty, queue, onPaid, onLater,
   const [method, setMethod] = useState('cash')
   const [given, setGiven] = useState('')
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
   const [run, busy] = useAction()
   useEffect(() => { setGiven(''); setMethod('cash') }, [bill.id])
   const byId = Object.fromEntries(menu.map((m) => [m.id, m]))
@@ -301,6 +307,10 @@ function Receipt({ branch, bill, editable, menu, setQty, queue, onPaid, onLater,
           <Button className="w-full" variant="secondary" icon={Clock} onClick={onLater}>Lưu bill, thanh toán sau</Button>
         </div>
       )}
+      {bill.status !== 'open' && bill.receipt_token && hasItems && (
+        <Button className="mt-3 w-full" variant="secondary" icon={QrIcon} onClick={() => setQrOpen(true)}>Hiện mã QR bill cho khách</Button>
+      )}
+      <QrModal bill={qrOpen ? bill : null} onClose={() => setQrOpen(false)} />
       {bill.status !== 'cancelled' && bill.cancel_status !== 'requested' && (hasItems || bill.status !== 'open') && (
         <button className="mt-3 w-full text-sm text-stone-400 hover:text-rose-600 flex items-center justify-center gap-1.5 py-2" onClick={() => setCancelOpen(true)}>
           <Ban size={15} /> Yêu cầu hủy bill
@@ -308,6 +318,27 @@ function Receipt({ branch, bill, editable, menu, setQty, queue, onPaid, onLater,
       )}
       <CancelModal open={cancelOpen} bill={bill} onClose={() => setCancelOpen(false)} onDone={async () => { setCancelOpen(false); await onCancelRequested() }} />
     </div>
+  )
+}
+
+// Mã QR bill: khách quét bằng camera điện thoại là mở ra hóa đơn (không cần cài app)
+function QrModal({ bill, justPaid, onClose }) {
+  if (!bill?.receipt_token) return null
+  const url = receiptUrl(bill.receipt_token)
+  return (
+    <Modal open onClose={onClose} title={justPaid ? `Đã thanh toán bill #${bill.bill_no}` : `Mã QR bill #${bill.bill_no}`}
+      footer={<Button size="lg" icon={CheckCircle2} onClick={onClose}>{justPaid ? 'Xong – về màn chính' : 'Đóng'}</Button>}>
+      <div className="text-center">
+        {justPaid && <div className="text-3xl font-extrabold text-emerald-700 num mb-1">{vnd(bill.total)}</div>}
+        <p className="text-sm text-stone-600 mb-4">Mời khách quét mã bằng camera điện thoại để xem hóa đơn</p>
+        <div className="inline-block p-3 bg-white rounded-2xl border border-bean-100 shadow-soft">
+          <QrCode text={url} size={260} />
+        </div>
+        <a href={url} target="_blank" rel="noreferrer" className="mt-3 text-xs text-bean-500 hover:text-bean-900 flex items-center justify-center gap-1">
+          <ExternalLink size={13} /> Mở thử hóa đơn
+        </a>
+      </div>
+    </Modal>
   )
 }
 

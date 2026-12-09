@@ -35,7 +35,8 @@ export default function PosApp() {
     window.addEventListener('hashchange', h)
     return () => window.removeEventListener('hashchange', h)
   }, [])
-  const go = (s) => { location.hash = s === 'home' ? '' : s }
+  // Đổi màn hình ngay (không chờ sự kiện hashchange): tránh màn Order bị mở lại và tạo thêm 1 bill trắng thừa khi thoát
+  const go = (s) => { setScreen(s); location.hash = s === 'home' ? '' : s }
 
   const loadBranches = useCallback(() => {
     // RLS chỉ trả về các chi nhánh tài khoản này được phép
